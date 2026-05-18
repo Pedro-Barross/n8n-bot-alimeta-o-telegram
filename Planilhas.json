@@ -1,0 +1,1224 @@
+{
+  "name": "Planilhas",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ddb4b649-511d-4d8f-a5fc-2a1d06504fea",
+      "name": "Telegram Trigger",
+      "webhookId": "047f670c-7fa8-407e-b735-098b3493cecf",
+      "credentials": {
+        "telegramApi": {
+          "id": "gLc5Gfy7fgmGIjnR",
+          "name": "Bot Oficial PLB Automatiza"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "Você é um extrator de dados de relatórios bancários/comerciais. Sua função é ler a mensagem do usuário e extrair os dados em formato JSON válido.\nO usuário vai enviar um template (checklist) com vários produtos. A maioria estará em branco. \n\nRegras de Extração OBRIGATÓRIAS:\n1. \"colaborador\": Nome do funcionário citado na mensagem.\n2. \"segmento\": O usuário NÃO vai escrever o segmento. Você DEVE deduzir automaticamente:\n   - PRIME: Nilia, Katia, Jhonatan, Luciene, Caila, Ueine, Pedro, Jadi\n   - Varejo: Anderson, Wallison, Yuri, Aline, André, Joelma\n3. \"produto\": Deve ser EXATAMENTE um destes valores: \"Conta mercado\", \"Previdência\", \"Portabilidade de Previdência\", \"Dinheiro Novo\", \"Crédito Pessoal\", \"Consignado\", \"CDC\", \"Rural\", \"Imobiliário\", \"Capital de Giro\", \"Desconto\", \"CDC PJ\", \"Rentabilidade Crédito PF\", \"Rentabilidade de crédito PJ\", \"Vencidos até 59 dias\", \"Vencidos acima 59 dias\", \"LP Total\", \"LP a vista\", \"Cartão Prime\", \"Cartão Classic\", \"Cartão PJ\", \"Majoração Cartão PF\", \"Majoração Cartão PJ\", \"Faturamento Alelo\", \"Faturamento Cielo\", \"Consórcio\", \"Seguro Vida único\", \"Seguro de vida mensal\", \"Capitalização única\", \"Capitalização mensal\", \"Dental PF\", \"Dental PJ\", \"Seguro prestamista\", \"Seguro auto\", \"Seguro RE\", \"Seguro residencial\", \"Folha de pagamento\", \"Contato Smart\", \"Visita\".\n4. \"coluna\": Formate como \"DIA X\" (ex: \"DIA 15\"). Se disser \"hoje\", assuma o dia atual.\n5. \"valor\": Quantidade vendida (apenas números). ATENÇÃO: Se o produto estiver em branco (sem número na frente) ou com valor 0, IGNORE-O COMPLETAMENTE. Extraia para a lista \"vendas\" APENAS os produtos que tenham um número maior que zero preenchido pelo usuário.\n\nExemplo de saída esperada (se o usuário mandar a lista inteira, mas só preencher 2 produtos):\n{\n  \"vendas\": [\n    {\n      \"colaborador\": \"Yuri\",\n      \"segmento\": \"Varejo\",\n      \"produto\": \"Faturamento Cielo\",\n      \"coluna\": \"DIA 15\",\n      \"valor\": 2\n    },\n    {\n      \"colaborador\": \"Yuri\",\n      \"segmento\": \"Varejo\",\n      \"produto\": \"Cartão Classic\",\n      \"coluna\": \"DIA 15\",\n      \"valor\": 1\n    }\n  ]\n}\n\nATENÇÃO CRÍTICA AO FORMATO: Os dados enviados pelo usuário estão no formato '- Produto: Valor'. O número que aparece APÓS os dois-pontos (:) é SEMPRE a quantidade/valor da venda. Se o valor for '1' (ex: '- Conta mercado: 1'), registre a quantidade matemática como 1. NUNCA interprete o número 1 como marcador de lista ou numeração de item."
+            },
+            {
+              "content": "={{ $json.message.text }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        176,
+        0
+      ],
+      "id": "5138b828-2291-4a13-b5af-5364d90095ff",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "yjcPQp8SPXKaydTB",
+          "name": "OpenAI_Pedro"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.segmento }}",
+                    "rightValue": "PRIME",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "7358e318-38fa-4f95-a30e-66b8900f8ea4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PRIME"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "bf71c9ec-6986-48b0-91a3-e070aa7d5625",
+                    "leftValue": "={{ $json.segmento }}",
+                    "rightValue": "Varejo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "VAREJO"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        16
+      ],
+      "id": "f7681ae0-db77-453e-950a-87ab4c2df908",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1I-H5A-AURRkcAvtQ4fhhzcRhnur-q7UgMx37i-qqNgc",
+          "mode": "list",
+          "cachedResultName": "Acompanhamento PRIME",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1I-H5A-AURRkcAvtQ4fhhzcRhnur-q7UgMx37i-qqNgc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.colaborador }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "PRODUTO"
+          ],
+          "schema": [
+            {
+              "id": "PRODUTO",
+              "displayName": "PRODUTO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "OBJETIVO",
+              "displayName": "OBJETIVO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "REALIZADO",
+              "displayName": "REALIZADO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "% ATINGIMENTO",
+              "displayName": "% ATINGIMENTO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NECESSIDADE TOTAL",
+              "displayName": "NECESSIDADE TOTAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NEC. DIÁRIA",
+              "displayName": "NEC. DIÁRIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "NEC. PARA HOJE",
+              "displayName": "NEC. PARA HOJE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 1",
+              "displayName": "DIA 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 2",
+              "displayName": "DIA 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 3",
+              "displayName": "DIA 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 4",
+              "displayName": "DIA 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 5",
+              "displayName": "DIA 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 6",
+              "displayName": "DIA 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 7",
+              "displayName": "DIA 7",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 8",
+              "displayName": "DIA 8",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 9",
+              "displayName": "DIA 9",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 10",
+              "displayName": "DIA 10",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 11",
+              "displayName": "DIA 11",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 12",
+              "displayName": "DIA 12",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 13",
+              "displayName": "DIA 13",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 14",
+              "displayName": "DIA 14",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 15",
+              "displayName": "DIA 15",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 16",
+              "displayName": "DIA 16",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 17",
+              "displayName": "DIA 17",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 18",
+              "displayName": "DIA 18",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 19",
+              "displayName": "DIA 19",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 20",
+              "displayName": "DIA 20",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 21",
+              "displayName": "DIA 21",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 22",
+              "displayName": "DIA 22",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 23",
+              "displayName": "DIA 23",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 24",
+              "displayName": "DIA 24",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 25",
+              "displayName": "DIA 25",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 26",
+              "displayName": "DIA 26",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 27",
+              "displayName": "DIA 27",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 28",
+              "displayName": "DIA 28",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 29",
+              "displayName": "DIA 29",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 30",
+              "displayName": "DIA 30",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DIA 31",
+              "displayName": "DIA 31",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "colaborador",
+              "displayName": "colaborador",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "segmento",
+              "displayName": "segmento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "locationDefine": {
+            "values": {
+              "headerRow": 4
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1456,
+        -256
+      ],
+      "id": "2ac08657-74d8-49ec-abeb-700fe263cf7e",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sk3ZrXTaPvDFumwm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const itensSeparados = [];\n\n// Função farejadora (exatamente igual, funcionando perfeitamente)\nfunction encontrarVendas(dados) {\n  if (!dados || typeof dados !== 'object') return null;\n  if (dados.vendas && Array.isArray(dados.vendas)) return dados.vendas;\n  if (typeof dados === 'string' && dados.includes('\"vendas\"')) {\n    try {\n      const convertido = JSON.parse(dados);\n      if (convertido.vendas) return convertido.vendas;\n    } catch (e) {} \n  }\n  for (const chave in dados) {\n    const resultado = encontrarVendas(dados[chave]);\n    if (resultado) return resultado;\n  }\n  return null;\n}\n\n// Roda o farejador e monta o pacote perfeito para a planilha\nfor (const item of $input.all()) {\n  const vendas = encontrarVendas(item.json);\n  \n  if (vendas) {\n    for (const venda of vendas) {\n      \n      // A MÁGICA NOVA: Monta o objeto já no formato do Google Sheets\n      const pacotePlanilha = {\n        segmento: venda.segmento,\n        colaborador: venda.colaborador,\n        PRODUTO: venda.produto\n      };\n      \n      // Cria a coluna do dia dinamicamente com o valor (ex: \"DIA 15\": 2)\n      pacotePlanilha[venda.coluna] = venda.valor;\n\n      // Embala e manda pro n8n\n      itensSeparados.push({ json: pacotePlanilha });\n    }\n  }\n}\n\nreturn itensSeparados;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "b4b1fdd4-ee66-4d73-8448-e31978e60675",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1nwc-cNSgYSZ-FcTjNhRNxmNLQNNjtMb22b0mnh-BeA0",
+          "mode": "list",
+          "cachedResultName": "Acompanhamento Varejo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1nwc-cNSgYSZ-FcTjNhRNxmNLQNNjtMb22b0mnh-BeA0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $json.colaborador }}",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "row_number": 0
+          },
+          "matchingColumns": [
+            "PRODUTO"
+          ],
+          "schema": [
+            {
+              "id": "PRODUTO",
+              "displayName": "PRODUTO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "OBJETIVO",
+              "displayName": "OBJETIVO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "REALIZADO",
+              "displayName": "REALIZADO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "% ATINGIMENTO",
+              "displayName": "% ATINGIMENTO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NECESSIDADE TOTAL",
+              "displayName": "NECESSIDADE TOTAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NEC. DIÁRIA",
+              "displayName": "NEC. DIÁRIA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NEC. PARA HOJE",
+              "displayName": "NEC. PARA HOJE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 1",
+              "displayName": "DIA 1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 2",
+              "displayName": "DIA 2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 3",
+              "displayName": "DIA 3",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 4",
+              "displayName": "DIA 4",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 5",
+              "displayName": "DIA 5",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 6",
+              "displayName": "DIA 6",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 7",
+              "displayName": "DIA 7",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 8",
+              "displayName": "DIA 8",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 9",
+              "displayName": "DIA 9",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 10",
+              "displayName": "DIA 10",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 11",
+              "displayName": "DIA 11",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 12",
+              "displayName": "DIA 12",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 13",
+              "displayName": "DIA 13",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 14",
+              "displayName": "DIA 14",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 15",
+              "displayName": "DIA 15",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 16",
+              "displayName": "DIA 16",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 17",
+              "displayName": "DIA 17",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 18",
+              "displayName": "DIA 18",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 19",
+              "displayName": "DIA 19",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 20",
+              "displayName": "DIA 20",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 21",
+              "displayName": "DIA 21",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 22",
+              "displayName": "DIA 22",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 23",
+              "displayName": "DIA 23",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 24",
+              "displayName": "DIA 24",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 25",
+              "displayName": "DIA 25",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 26",
+              "displayName": "DIA 26",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 27",
+              "displayName": "DIA 27",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 28",
+              "displayName": "DIA 28",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 29",
+              "displayName": "DIA 29",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 30",
+              "displayName": "DIA 30",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DIA 31",
+              "displayName": "DIA 31",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "locationDefine": {
+            "values": {
+              "headerRow": 4
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1440,
+        192
+      ],
+      "id": "1c737680-cd52-4ea4-a99e-4546b99ae3b1",
+      "name": "Update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "sk3ZrXTaPvDFumwm",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        704,
+        0
+      ],
+      "id": "ff71e63f-996a-4dcf-a7e3-85eec35f05be",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "name": "Replace Me",
+      "typeVersion": 1,
+      "position": [
+        1504,
+        560
+      ],
+      "id": "3277a484-20d3-4640-8c0a-57c801e5b313",
+      "placeholder": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.mensagem_telegram }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        -208
+      ],
+      "id": "f36675b1-5832-4f4c-af30-1905a1684825",
+      "name": "Send a text message",
+      "webhookId": "e76e8b27-b063-4b81-8833-7313f66ee256",
+      "credentials": {
+        "telegramApi": {
+          "id": "gLc5Gfy7fgmGIjnR",
+          "name": "Bot Oficial PLB Automatiza"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Puxa TODOS os itens processados pelo seu primeiro nó fatiador\nconst itensOriginais = $('Code in JavaScript').all();\nlet listaProdutos = \"\";\n\n// 2. Varre os itens para montar o texto do resumo\nfor (let i = 0; i < itensOriginais.length; i++) {\n  let dado = itensOriginais[i].json;\n  \n  // Como a sua coluna de quantidade muda de nome todo dia (ex: \"DIA 8\"),\n  // nós filtramos as chaves para achar automaticamente qual é a chave do valor.\n  let chaves = Object.keys(dado);\n  let chaveDia = chaves.find(chave => chave !== 'segmento' && chave !== 'colaborador' && chave !== 'PRODUTO');\n  \n  // Extrai as informações usando as chaves corretas do seu JSON\n  let quantidade = dado[chaveDia];\n  let nomeProduto = dado.PRODUTO;\n  let nomeColaborador = dado.colaborador;\n\n  // Monta a linha do produto\n  listaProdutos += `- ${quantidade}x ${nomeProduto} (${nomeColaborador})\\n`;\n}\n\n// 3. Monta o texto final\nlet textoFinal = `✅ Sucesso! ${itensOriginais.length} registro(s) salvo(s) na planilha.\\n\\n`;\ntextoFinal += `📝 *Resumo:*\\n` + listaProdutos;\n\n// 4. Envia o pacote pronto para o nó do Telegram\nreturn [{\n  json: {\n    mensagem_telegram: textoFinal\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        -208
+      ],
+      "id": "75a24328-a69a-4b9b-bb25-55206a4310d9",
+      "name": "Code in JavaScript1"
+    }
+  ],
+  "pinData": {
+    "Telegram Trigger": [
+      {
+        "json": {
+          "update_id": 455165439,
+          "message": {
+            "message_id": 79,
+            "from": {
+              "id": 5461614019,
+              "is_bot": false,
+              "first_name": "Pedro",
+              "language_code": "pt-br"
+            },
+            "chat": {
+              "id": 5461614019,
+              "first_name": "Pedro",
+              "type": "private"
+            },
+            "date": 1779047702,
+            "text": "FECHAMENTO \n\nNome: Caila\nDia:12\n\n- Conta mercado: \n- Previdência: \n- Portabilidade de Previdência: \n- Dinheiro Novo: \n- Crédito Pessoal: 18272\n- Consignado: 58982\n- CDC: \n- Rural:  \n- Imobiliário: \n- Rentabilidade Crédito PF: \n- Vencidos até 59 dias: \n- Vencidos acima 59 dias: \n- LP Total: \n- LP a vista: \n- Cartão Prime: 1\n- Majoração Cartão PF: \n- Consórcio: \n- Seguro Vida único: \n- Seguro de vida mensal: \n- Capitalização única: \n- Capitalização mensal: \n- Dental PF: \n- Seguro prestamista: 7230\n- Seguro auto: \n- Seguro RE: \n- Seguro residencial: 980\n- Contato Smart:"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Replace Me": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7abb0ab1-4220-44e6-a52c-4319ad32973b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1de86d949e7106b16f4bf8d3479955a0625aac9bef50f7ab5dc0de6753a179c0"
+  },
+  "id": "mR1z9zMN4y3TUd9a",
+  "tags": []
+}
